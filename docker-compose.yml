@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:19-alpine
+    container_name: payments-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: payments_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "5433:5432"
+    volumes:
+      - payments_pgdata:/var/lib/postgresql
+
+volumes:
+  payments_pgdata:
