@@ -1,61 +1,56 @@
 # API de Pagamentos — Desafio Técnico Back-end Júnior
 
-## 1. Nome, Descrição e Objetivo do Projeto
-Esta aplicação consiste em uma **API REST de Pagamentos** desenvolvida em **Java 21** com **Spring Boot 4.2.0** para criação, persistência, controle de estados e consulta de transações de pagamento (contexto de pedidos, cobranças e e-commerce). A API integra-se de forma resiliente com o gateway de pagamento externo **Juntos Se Faz** em ambiente de **Staging** e persiste todas as transações em um banco de dados **PostgreSQL 19** executado via Docker.
+## 1. Sobre o Projeto
+Esta aplicação é uma API REST desenvolvida em **Java 21** e **Spring Boot 4.2.0** para o gerenciamento, persistência e consulta de transações de pagamento. O sistema atua de forma segura e integrada com o gateway de pagamentos externo **Juntos Se Faz** (ambiente de *Staging*), salvando todas as operações em um banco de dados **PostgreSQL 19** executado via Docker.
 
 ---
 
-## 2. Tecnologias e Arquitetura
+## 2. Tecnologias Utilizadas e Arquitetura
 
-### Stack Tecnológica Real
+### Stack Tecnológica
 - **Linguagem / Framework:** Java 21 + Spring Boot 4.2.0 (`spring-boot-starter-webmvc`)
-- **Gerenciador de Dependências & Build:** Apache Maven através do Maven Wrapper (`mvnw` / `mvnw.cmd`)
-- **Persistência:** Spring Data JPA + Hibernate + PostgreSQL 19 (com H2 Database em memória para testes automatizados)
-- **Validação de Entrada:** Jakarta Validation (`spring-boot-starter-validation`)
-- **Documentação da API:** SpringDoc OpenAPI 3 / Swagger UI (`springdoc-openapi-starter-webmvc-ui` v3.2.1)
-- **Cliente HTTP Externo:** `RestClient` nativo do Spring
-- **Utilitários & Monitoramento:** Lombok + Spring Boot Actuator
+- **Gerenciador de Dependências:** Apache Maven via Wrapper (`mvnw` / `mvnw.cmd`)
+- **Persistência:** Spring Data JPA + Hibernate + PostgreSQL 19 (H2 Database em memória para testes)
+- **Validação:** Jakarta Validation (`spring-boot-starter-validation`)
+- **Documentação:** SpringDoc OpenAPI 3 / Swagger UI (`springdoc-openapi-starter-webmvc-ui` v3.2.1)
+- **Cliente HTTP:** `RestClient` nativo do Spring
+- **Utilitários:** Lombok + Spring Boot Actuator
 
-### Arquitetura e Organização em Camadas (`com.payments.api`)
-O projeto segue uma arquitetura em camadas limpa e bem delimitada:
-- `controller/`: Camada de apresentação REST. Recebe as requisições, aplica validações de DTO (@Valid) e retorna `ResponseEntity`.
-- `dto/`: Objetos de transferência de dados (`request` e `response`), desacoplando as entidades JPA do contrato externo da API.
-- `service/`: Camada de negócio. Centraliza as regras de domínio, controle do ciclo de vida das transações e orquestração com o gateway externo.
-- `client/`: Integração HTTP isolada com a API do Juntos Se Faz utilizando o `RestClient`.
-- `model/`: Entidades JPA mapeadas para o banco de dados (`Payment`) e Enums de domínio (`PaymentStatus`, `PaymentMethod`).
-- `repository/`: Interfaces `JpaRepository` para comunicação transacional com o banco de dados.
-- `exception/`: Exceções de negócio e integração (`PaymentNotFoundException`, `GatewayException`) e tratamento global com `@RestControllerAdvice` gerando respostas padronizadas via `ProblemDetail` (RFC 7807).
-- `config/`: Classes de configuração do Spring (ex.: `RestClientConfig`, Beans utilitários).
+### Organização de Pacotes (`com.payments.api`)
+- `controller/`: Endpoints REST que recebem as requisições, validam os DTOs (`@Valid`) e retornam as respostas.
+- `dto/`: Objetos de transferência de dados (`request` e `response`), separando os contratos da API das entidades de banco.
+- `service/`: Regras de negócio, controle de estados das transações e orquestração com o gateway.
+- `client/`: Camada de integração HTTP isolada com a API Juntos Se Faz.
+- `model/`: Entidades JPA (`Payment`) e Enums de domínio (`PaymentStatus`, `PaymentMethod`).
+- `repository/`: Interfaces `JpaRepository` para comunicação com o banco de dados.
+- `exception/`: Tratamento centralizado de erros com `@RestControllerAdvice` utilizando `ProblemDetail` (RFC 7807).
+- `config/`: Configurações de beans do Spring (ex.: cliente HTTP autenticado).
 
 ---
 
-## 3. Como Executar do Zero (Passo a Passo Reproduzível)
+## 3. Como Executar do Zero
 
 ### Pré-requisitos
-- **Java 21** instalado na máquina.
-- **Docker Desktop / Docker Compose** (para executar o container do PostgreSQL).
-*(Nota: Não é necessário ter o Maven instalado globalmente, pois o projeto inclui o Maven Wrapper `mvnw` e `mvnw.cmd`).*
+- **Java 21** instalado.
+- **Docker Desktop / Docker Compose** configurado e rodando.
 
-### Passo a Passo Exato
-1. **Clonar o Repositório e Acessar a Pasta:**
-   Abra seu terminal na pasta raiz do projeto clonado.
+### Passo a Passo
+1. **Clone o repositório e acesse a pasta do projeto.**
 
-2. **Configurar o Arquivo `.env`:**
-   Crie o arquivo `.env` na raiz do projeto utilizando o `.env.example` como modelo:
+2. **Configure o arquivo `.env`:**
+   Copie o arquivo de exemplo e preencha suas credenciais:
    ```bash
    cp .env.example .env
    ```
-   Abra o arquivo `.env` e preencha a variável `GATEWAY_API_TOKEN` com o seu token válido de Staging fornecido pela Juntos Se Faz (ajuste `DB_PASSWORD` se desejar alterar a senha padrão do PostgreSQL). O Spring Boot carregará automaticamente o arquivo `.env` da raiz graças à propriedade `spring.config.import=optional:file:.env[.properties]`.
+   No arquivo `.env`, insira seu `GATEWAY_API_TOKEN` fornecido pelo Juntos Se Faz. O Spring Boot carregará essa configuração automaticamente da raiz do projeto.
 
-3. **Subir o Banco de Dados PostgreSQL via Docker:**
-   Execute o Docker Compose para subir o container do PostgreSQL mapeado na porta `5433:5432`:
+3. **Suba o banco de dados via Docker:**
    ```bash
    docker compose up -d
    ```
-   *Para verificar se o container está rodando:* `docker ps`.
+   *(O PostgreSQL 19 será iniciado na porta `5433` mapeada para a porta interna `5432`).*
 
-4. **Executar a Aplicação Spring Boot:**
-   Utilize o Maven Wrapper para iniciar a aplicação:
+4. **Execute a aplicação:**
    - No **Windows (PowerShell)**:
      ```bash
      .\mvnw.cmd spring-boot:run
@@ -64,29 +59,21 @@ O projeto segue uma arquitetura em camadas limpa e bem delimitada:
      ```bash
      ./mvnw spring-boot:run
      ```
-   *(O Hibernate criará e atualizará automaticamente as tabelas necessárias no banco de dados através da propriedade `spring.jpa.hibernate.ddl-auto=update`).*
+   *(As tabelas do banco serão criadas ou atualizadas automaticamente pelo Hibernate).*
 
-5. **Validar o Funcionamento da API:**
-   - **Swagger UI (Navegador):** Abra [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) para visualizar e interagir com todos os endpoints.
-   - **Exemplo via cURL (Criar Pagamento):**
+5. **Valide o funcionamento:**
+   - Acesse o Swagger UI no navegador: [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
+   - Exemplo de requisição via **cURL** para criar um pagamento:
      ```bash
      curl -X POST "http://localhost:8080/api/payments" ^
           -H "Content-Type: application/json" ^
           -d "{\"amount\": 149.90, \"currency\": \"BRL\", \"method\": \"PIX\"}"
      ```
-   - **Exemplo via cURL (Consultar por ID):**
-     ```bash
-     curl "http://localhost:8080/api/payments/{UUID_DO_PAGAMENTO}"
-     ```
-   - **Exemplo via cURL (Listar Pagamentos):**
-     ```bash
-     curl "http://localhost:8080/api/payments"
-     ```
 
 ---
 
 ## 4. Variáveis de Ambiente (`.env.example`)
-O projeto protege credenciais e URLs sensíveis utilizando variáveis de ambiente. Abaixo está o conteúdo padrão do `.env.example`:
+O projeto utiliza um arquivo `.env` para isolar dados sensíveis. O template padrão (`.env.example`) contém:
 
 ```env
 # Configuração do PostgreSQL
@@ -98,34 +85,30 @@ DB_PASSWORD=postgres
 GATEWAY_API_URL=https://www.juntosefaz.com.br/gateway/api/v1/payments
 GATEWAY_API_TOKEN=seu_token_de_staging_aqui
 ```
-> **Aviso de Segurança:** NUNCA commite o arquivo `.env` contendo credenciais reais ou tokens de acesso. O arquivo `.env` já está devidamente ignorado no `.gitignore`.
+> *Nota: O arquivo `.env` está listado no `.gitignore` e nunca deve ser commitado.*
 
 ---
 
-## 5. Integração com o Gateway Juntos Se Faz e Ciclo de Estados
-
-- **Endpoint de Staging Integrado:** `POST https://www.juntosefaz.com.br/gateway/api/v1/payments`
-- **Headers Enviados:** `Authorization: Bearer <GATEWAY_API_TOKEN>`, `Content-Type: application/json`, e `User-Agent`.
-- **Ciclo de Vida da Transação:**
-  1. **PENDING (Inicial):** A requisição do cliente é validada e um registro é salvo localmente no PostgreSQL com status `PENDING`.
-  2. **Chamada Externa:** O `GatewayClient` envia a transação para o gateway Juntos Se Faz.
-  3. **Atualização de Status:**
-     - Se aprovada/processada com sucesso pelo gateway, o registro local é atualizado com o ID externo (`externalId`), código Pix opcional (`pixCode`) e status mapeado (`APPROVED` ou `PENDING`).
-     - Se ocorrer erro de rede, timeout, ou resposta HTTP 4xx/5xx do gateway, o pagamento é marcado como `FAILED`, o motivo do erro é persistido em `failure_reason`, e a API retorna uma resposta padronizada com status HTTP **`502 Bad Gateway`**.
+## 5. Integração com o Gateway e Ciclo de Estados
+- **Endpoint do Gateway:** `POST https://www.juntosefaz.com.br/gateway/api/v1/payments`
+- **Autenticação:** Header `Authorization: Bearer <GATEWAY_API_TOKEN>`
+- **Ciclo de Vida:**
+  1. O pagamento entra como `PENDING` e é persistido localmente no banco de dados.
+  2. O `GatewayClient` aciona a API externa.
+  3. Em caso de sucesso, o registro é atualizado com o ID externo (`externalId`), código Pix e status mapeado.
+  4. Em caso de falha de rede, timeout ou erro 4xx/5xx no gateway, o pagamento é marcado como `FAILED`, o motivo é registrado em `failure_reason`, e a API retorna o status **`502 Bad Gateway`**.
 
 ---
 
-## 6. Swagger UI / OpenAPI e Testes Automatizados
+## 6. Endpoints e Testes
 
-### Documentação OpenAPI / Swagger
-- **URL Interativa:** [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html)
-- **Endpoints Disponíveis e Códigos HTTP Esperados:**
-  - `POST /api/payments` — Criação de pagamento (`201 Created`, `400 Bad Request`, `422 Unprocessable Entity`, `502 Bad Gateway`)
-  - `GET /api/payments/{id}` — Consulta por ID (`200 OK`, `404 Not Found`)
-  - `GET /api/payments` — Listagem com filtros opcionais (`200 OK`)
+### Principais Endpoints (Swagger UI)
+- `POST /api/payments` — Cria nova transação (`201 Created`, `400`, `422`, `502`)
+- `GET /api/payments/{id}` — Consulta pagamento por UUID (`200 OK`, `404 Not Found`)
+- `GET /api/payments` — Lista transações cadastradas (`200 OK`)
 
-### Como Executar os Testes Automatizados
-O projeto possui testes unitários (Mockito para o `PaymentService`) e testes de integração de contexto (com banco H2 em memória). Para rodar a suíte de testes:
+### Executando os Testes Automatizados
+O projeto conta com testes unitários (Mockito) e testes de integração com banco H2 em memória:
 - No **Windows (PowerShell)**:
   ```bash
   .\mvnw.cmd test
@@ -137,20 +120,17 @@ O projeto possui testes unitários (Mockito para o `PaymentService`) e testes de
 
 ---
 
-## 7. Utilização de Inteligência Artificial (Transparência)
-Este projeto foi desenvolvido com o suporte do **Gemini CLI** (assistente Gemini) atuando como par de programação (*pair programming*).
-
-- **Ferramenta Utilizada:** Gemini CLI v0.x / Gemini AI.
-- **Etapas de Apoio da IA:**
-  1. **Arquitetura e Configuração:** Definição da estrutura de pacotes limpa, configuração do `pom.xml` (Spring Boot 4.2.0, Spring Data JPA, Jakarta Validation, SpringDoc OpenAPI) e estruturação do `docker-compose.yml` com PostgreSQL 19.
-  2. **Modelagem e Persistência:** Criação da entidade JPA `Payment`, enums de domínio e repositório `PaymentRepository`.
-  3. **Cliente HTTP e Resiliência:** Implementação da integração com o gateway Juntos Se Faz via `RestClient` no `GatewayClient` e tratamento de falhas.
-  4. **Serviços, Tratamento de Erros e Swagger:** Desenvolvimento das regras em `PaymentService`, tratamento global de exceções com `ProblemDetail` (RFC 7807) no `GlobalExceptionHandler` e adição de anotações OpenAPI no `PaymentController`.
-  5. **Testes e Documentação:** Implementação de testes automatizados com JUnit 5 / Mockito e redação da documentação em português.
-- **Validação e Revisão Humana:** Todo o código gerado foi rigorosamente inspecionado, testado, validado linha por linha e submetido a testes automatizados (`mvnw test`) e testes manuais de ponta a ponta no Swagger UI e PostgreSQL para garantir total conformidade com os requisitos do desafio técnico.
+## 7. Decisões Técnicas e Próximos Passos
+- **Persistência Prévia:** Optou-se por salvar a transação com status `PENDING` antes de realizar a chamada HTTP ao gateway. Isso garante rastreabilidade e auditoria caso ocorra queda de conexão durante o processamento externo.
+- **Padronização de Erros:** Utilização de `ProblemDetail` (RFC 7807) para retornar mensagens de erro claras, consistentes e estruturadas em todas as exceções da API.
+- **Próximos Passos (Evoluções Futuras):**
+  - Implementação de chave de idempotência (`Idempotency-Key`) para evitar cobranças duplicadas.
+  - Mecanismo de retentativa automática (*retry*) com backoff exponencial para falhas temporárias de rede.
+  - Suporte a Webhooks para notificação assíncrona de atualização de status de pagamento.
 
 ---
 
-## 8. Verificação do `.gitignore` e Ajustes no `.env.example`
-- O arquivo `.env` e diretórios de build (`target/`, `.idea/`, `.vscode/`, etc.) estão devidamente cobertos pelo `.gitignore`.
-- O arquivo `.env.example` foi revisado e ajustado para garantir que não contenha formatações Markdown incorretas nos links, estando 100% coerente com o `docker-compose.yml` (porta `5433`) e com o `application.properties`.
+## 8. Transparência no Uso de Inteligência Artificial
+Este projeto foi desenvolvido com o suporte do **Gemini CLI** atuando como par de programação (*pair programming*). A IA auxiliou na estruturação inicial dos pacotes, criação das entidades JPA, implementação do cliente HTTP resiliente com `RestClient`, padronização do tratamento de exceções e redação da documentação. 
+
+Todo o código gerado foi minuciosamente revisado, ajustado e validado pelo desenvolvedor através de testes automatizados e testes manuais de ponta a ponta no Swagger UI e PostgreSQL, garantindo total domínio e autoria técnica da solução.
